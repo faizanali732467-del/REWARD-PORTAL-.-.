@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Rewards</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#68738a;--accent:#5b5ce2;--line:#e6e9f2;--green:#16845b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:#171a35;color:white;padding:18px 16px;display:flex;justify-content:space-between;align-items:center}
+header strong{font-size:19px}header button{background:#34385d;color:white;border:1px solid #555a82}
+main{max-width:760px;margin:22px auto;padding:0 14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #18224a0b}
+h1,h2{margin:0 0 10px}h1{font-size:25px}h2{font-size:19px}p{color:var(--muted);line-height:1.5}
+input,textarea,select{width:100%;padding:13px;border:1px solid #d9deeb;border-radius:10px;margin:7px 0 12px;font:inherit;background:white}
+button,.btn{border:0;border-radius:11px;padding:13px 17px;background:var(--accent);color:white;font-weight:700;font-size:15px;cursor:pointer;display:inline-block;text-decoration:none}
+button.secondary{background:#edf0ff;color:#3738a8}button.danger{background:#b9384b}button:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.hidden{display:none!important}.pill{display:inline-block;padding:6px 10px;border-radius:30px;background:#eff0ff;color:#4243b6;font-size:12px;font-weight:bold}
+.preview{width:100%;max-height:210px;object-fit:contain;background:#f4f5fa;border:1px dashed #cbd1e2;border-radius:12px;margin:8px 0}
+.note{font-size:13px;background:#fff8e8;border:1px solid #f1dfb5;padding:11px;border-radius:10px;color:#75551a}
+.status{padding:13px;border-radius:10px;background:#eef8f3;color:#176545;margin:12px 0}
+.code{font-size:26px;font-weight:800;letter-spacing:2px;padding:18px;text-align:center;background:#f0f1ff;border:1px dashed #7778dc;border-radius:12px}
+small{color:var(--muted)}.tabs{display:flex;gap:8px;margin-bottom:15px}.tabs button{flex:1}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}.item{border:1px solid var(--line);border-radius:12px;padding:13px;margin:10px 0}
+img.example{max-width:100%;max-height:190px;object-fit:contain;border-radius:10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><strong>🎁 App Rewards</strong><button class="secondary" onclick="showAdminLogin()">Admin</button></header>
+<main>
+<section id="login" class="card">
+ <span class="pill">WELCOME</span><h1>Sign in to continue</h1>
+ <p>Enter your Gmail address once. This browser will keep you signed in unless its website data is cleared. This prototype does not verify Google accounts.</p>
+ <label>Email address</label><input id="email" type="email" placeholder="name@gmail.com">
+ <button onclick="login()">Continue</button>
+ <p class="note">For a live website, connect secure Google Sign-In and a backend. Your sign-in is remembered on this device and browser. Clearing browser data or using another device will require signing in again.</p>
+</section>
+
+<section id="home" class="hidden">
+ <div class="card"><span class="pill">APP REWARD TASKS</span><h1>Complete tasks & get rewards</h1>
+ <p>All available tasks are shown together below. Each task can be submitted only once per Gmail account.</p>
+ <div class="row"><div><small>Reward range</small><h2 id="rewardRange">₹10 – ₹500</h2></div><div><small>Signed in as</small><h2 id="userEmail" style="font-size:15px;overflow-wrap:anywhere"></h2></div></div></div>
+ <div id="taskList" class="card"><small>Loading tasks…</small></div>
+ <div class="card"><h2>Your submissions</h2><div id="mySubmissions"><small>No submissions yet.</small></div></div>
+</section>
+
+<section id="task" class="hidden card">
+ <span class="pill">STEP 1</span><h1>Download the app</h1><p id="taskInstructions">Follow the instructions from the administrator.</p>
+ <a id="downloadLink" class="btn" href="#" target="_blank" rel="noopener">Download app</a>
+ <hr><span class="pill">STEP 2</span><h2>Upload required screenshot</h2>
+ <p id="screenshotInstructions">Upload a clear screenshot showing the requested app screen.</p>
+  <p class="note">Coin amount does not need to exactly match the example image. You can submit even if the visible coins are lower or higher; the admin will review it manually.</p>
+ <div id="exampleWrap" class="hidden"><small>Example screenshot</small><img id="exampleImage" class="preview" alt="Admin example screenshot"></div>
+ <label>Choose screenshot</label><input id="proof" type="file" accept="image/*">
+ <button onclick="submitProof()">Submit for review</button>
+ <button class="secondary" onclick="show('home')">Back</button>
+ <p class="note">Only upload a screenshot you are allowed to share. Do not include passwords, payment details, or private messages.</p>
+</section>
+
+<section id="pending" class="hidden card">
+ <span class="pill">UNDER REVIEW</span><h1>Screenshot submitted</h1><p>Your screenshot has been submitted. The admin will review it and choose Approve or Reject.</p>
+ <div class="status" id="pendingStatus">Waiting for admin review…</div>
+ <button class="secondary" onclick="show('home')">Back to home</button>
+</section>
+
+<section id="result" class="hidden card">
+ <span class="pill">REVIEW RESULT</span><h1 id="resultTitle">Approved!</h1><p id="resultMessage"></p>
+ <div id="codeArea" class="hidden"><div class="status">Your redeem code will be sent to your Gmail within 7 days. Thanks!</div></div>
+ <button onclick="show('home')">Home</button>
+</section>
+
+<section id="adminLogin" class="hidden card">
+ <h1>Admin login</h1><p>Local prototype only. This password is visible in the website source and is not secure for a public website.</p>
+ <input id="adminPassword" type="password" placeholder="Admin password">
+ <button onclick="adminLogin()">Open admin panel</button><button class="secondary" onclick="show('login')">Cancel</button>
+</section>
+
+<section id="admin" class="hidden">
+ <div class="card"><span class="pill">ADMIN PANEL</span><h1>Manage tasks</h1>
+ <p>Add as many tasks as needed. All tasks appear together; there are no New/Old tabs.</p>
+ <label>Task name</label><input id="newTaskTitle" placeholder="e.g. Install App A">
+ <label>App download URL</label><input id="newTaskLink" type="url" placeholder="https://example.com/app">
+ <label>Task instructions</label><textarea id="newTaskDesc" rows="2"></textarea>
+ <label>Screenshot instructions</label><textarea id="newTaskShot" rows="2"></textarea>
+ <label>Example screenshot (optional)</label><input id="newTaskExample" type="file" accept="image/*">
+ <label>Reward minimum (₹10–₹500)</label><input id="newTaskMin" type="number" min="10" max="500" value="10">
+ <label>Reward maximum (₹10–₹500)</label><input id="newTaskMax" type="number" min="10" max="500" value="500">
+ <button id="saveTaskBtn" onclick="addTask()">Add task</button> <button id="cancelEditBtn" class="secondary hidden" onclick="cancelTaskEdit()">Cancel edit</button><p id="taskSaveMsg"></p></div>
+ <div class="card"><h2>All tasks</h2><div id="adminTaskList"></div></div>
+ <div class="card"><h2>Gmail accounts</h2><p>Email addresses entered on this device in this prototype.</p><div id="userList"></div></div>
+ <div class="card"><h2>Task submissions</h2><p>Review each screenshot yourself. Pending submissions stay here until you choose Approve or Reject. This HTML prototype stores submissions in this browser only; it does not sync to a different device or admin browser without a connected backend.</p><div id="pendingList"></div></div>
+ <div class="card"><h2>Redeem code delivery</h2><p>After you approve a task, the user sees the 7-day delivery message. This starter website does not send emails automatically; you must send the redeem code to the user’s Gmail yourself.</p></div>
+ <div class="card" style="border:1px solid #efc4ca">
+  <h2>Reset entire website</h2>
+  <p>This clears saved settings, Gmail list, submissions, uploaded example image, and local browser data for this website. This cannot be undone.</p>
+  <button class="danger" onclick="resetWebsite()">Reset entire website</button>
+ </div>
+ <button class="danger" onclick="logoutAdmin()">Close admin</button>
+</section>
+<footer>App Rewards • Starter prototype</footer>
+</main>
+<script>
+const ADMIN_PASSWORD="FAIZAN@$#KDBID";
+let currentUser="", exampleData="";
+const defaults={link:"",task:"Download the app using the button above.",shot:"Upload a clear screenshot of the required screen inside the app.",min:10,max:500};
+function getSettings(){return {...defaults,...JSON.parse(localStorage.getItem("ar_settings")||"{}")}}
+function getSubs(){return JSON.parse(localStorage.getItem("ar_subs")||"[]")}
+function setSubs(v){localStorage.setItem("ar_subs",JSON.stringify(v))}
+function getCodes(){return JSON.parse(localStorage.getItem("ar_codes")||"[]")}
+function setCodes(v){localStorage.setItem("ar_codes",JSON.stringify(v))}
+function show(id){["login","home","task","pending","result","adminLogin","admin"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));if(id==="home")renderMine();if(id==="admin")renderAdmin()}
+function login(){let e=document.getElementById("email").value.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){alert("Please enter a valid Gmail address.");return}currentUser=e;localStorage.setItem("ar_current_user",e);let users=JSON.parse(localStorage.getItem("ar_users")||"[]");if(!users.includes(e)){users.push(e);localStorage.setItem("ar_users",JSON.stringify(users))}document.getElementById("userEmail").textContent=e;show("home")}
+let currentTaskId=null;
+function getTasks(){return JSON.parse(localStorage.getItem("ar_tasks")||"[]")}
+function setTasks(v){localStorage.setItem("ar_tasks",JSON.stringify(v))}
+function taskSub(user,taskId){return getSubs().find(x=>x.user===user&&x.taskId===taskId)}
+function renderTasks(){
+ let tasks=getTasks(),box=document.getElementById("taskList");
+ if(!tasks.length){box.innerHTML="<h2>No tasks available</h2><p>Please check again later.</p>";return}
+ box.innerHTML=tasks.map(t=>{
+  let sub=taskSub(currentUser,t.id);
+  let state=sub?`<div class="status">Already submitted • ${escapeHtml(sub.status)}</div>`:`<button onclick="openTask('${t.id}')">Complete task</button>`;
+  return `<div class="item"><h2>${escapeHtml(t.title)}</h2><p>${escapeHtml(t.desc||"Complete the instructions and upload proof.")}</p><p><b>Reward:</b> ₹${t.min}–₹${t.max}</p>${state}</div>`;
+ }).join("");
+}
+function openTask(id){
+ let t=getTasks().find(x=>x.id===id);if(!t)return;
+ if(taskSub(currentUser,id)){alert("You have already submitted this task from this Gmail account.");show("home");return}
+ currentTaskId=id;
+ document.getElementById("taskInstructions").textContent=t.desc||"Follow the task instructions.";
+ document.getElementById("screenshotInstructions").textContent=t.shot||"Upload a clear screenshot.";
+ let link=document.getElementById("downloadLink");link.href=t.link||"#";link.onclick=e=>{if(!t.link){e.preventDefault();alert("Admin has not added the app link yet.")}};
+ document.getElementById("exampleWrap").classList.toggle("hidden",!t.example);
+ if(t.example)document.getElementById("exampleImage").src=t.example;
+ document.querySelector("#task h1").textContent=t.title;
+ document.getElementById("proof").value="";
+ show("task");
+}
+async function submitProof(){
+  const btn = document.querySelector('#task button[onclick="submitProof()"]');
+  const fileInput = document.getElementById("proof");
+  if(!currentTaskId){alert("Please select a task.");return}
+  if(!currentUser){alert("Please sign in again.");show("login");return}
+  if(taskSub(currentUser,currentTaskId)){alert("This task has already been submitted from this Gmail account.");show("home");return}
+  const f=fileInput.files && fileInput.files[0];
+  if(!f){alert("Please select a screenshot.");return}
+  if(!f.type || !f.type.startsWith("image/")){alert("Please select an image file.");return}
+  if(f.size > 15 * 1024 * 1024){alert("Screenshot is too large. Please choose an image under 15 MB.");return}
+  const taskId=currentTaskId;
+  if(btn){btn.disabled=true;btn.textContent="Uploading…"}
+  try{
+    const imageData = await compressProofImage(f);
+    if(taskSub(currentUser,taskId)){alert("This task has already been submitted.");show("home");return}
+    const subs=getSubs(), id=Date.now();
+    subs.push({id,user:currentUser,taskId,image:imageData,status:"pending",created:new Date().toISOString(),imageType:"image/jpeg"});
+    setSubs(subs);
+    if(!getSubs().some(x=>String(x.id)===String(id))) throw new Error("The browser did not save the submission.");
+    document.getElementById("pendingStatus").textContent="Your screenshot was submitted successfully. Waiting for admin review…";
+    fileInput.value="";
+    show("pending");
+  }catch(err){
+    console.error("Proof submission failed:",err);
+    const msg = err && (err.name==="QuotaExceededError" || /quota|storage/i.test(err.message||""))
+      ? "Browser storage is full. Please clear some website storage or use a smaller screenshot, then try again."
+      : "Submission could not be saved. Please check available device storage and try again.";
+    alert(msg);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent="Submit for review"}
+  }
+}
+function compressProofImage(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error("Could not read the selected image."));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error("The selected file is not a readable image."));
+      img.onload=()=>{
+        const maxSide=1280, scale=Math.min(1,maxSide/Math.max(img.width,img.height));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=canvas.getContext("2d");
+        if(!ctx){reject(new Error("Image processing is not supported in this browser."));return}
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        try{resolve(canvas.toDataURL("image/jpeg",0.76))}
+        catch(e){reject(e)}
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function renderMine(){
+ let mine=getSubs().filter(x=>x.user===currentUser);
+ document.getElementById("mySubmissions").innerHTML=mine.length?mine.map(x=>{
+  let title=(getTasks().find(t=>t.id===x.taskId)||{}).title||"Removed task";
+  let message=x.status==="approved"
+   ? '<div class="status">Approved! Your redeem code will be sent to your Gmail within 7 days. Thanks!</div>'
+   : x.status==="rejected"
+    ? '<div class="note">Your submission was rejected by the admin.</div>'
+    : '<div class="note">Pending: the admin has not reviewed this screenshot yet.</div>';
+  return `<div class="item">${escapeHtml(title)}<br><b>${escapeHtml(x.status.toUpperCase())}</b>${message}</div>`;
+ }).join(""):"<small>No submissions yet.</small>";
+ renderTasks();
+}
+function showAdminLogin(){show("adminLogin")}
+function adminLogin(){if(document.getElementById("adminPassword").value!==ADMIN_PASSWORD){alert("Incorrect password.");return}show("admin")}
+let editingTaskId=null;
+function clearTaskForm(){
+ ["newTaskTitle","newTaskLink","newTaskDesc","newTaskShot"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("newTaskExample").value="";
+ document.getElementById("newTaskMin").value="10";
+ document.getElementById("newTaskMax").value="500";
+}
+function cancelTaskEdit(){
+ editingTaskId=null;
+ clearTaskForm();
+ document.getElementById("saveTaskBtn").textContent="Add task";
+ document.getElementById("cancelEditBtn").classList.add("hidden");
+ document.getElementById("taskSaveMsg").textContent="Edit cancelled.";
+}
+function editTask(id){
+ let t=getTasks().find(x=>x.id===id); if(!t)return;
+ editingTaskId=id;
+ document.getElementById("newTaskTitle").value=t.title||"";
+ document.getElementById("newTaskLink").value=t.link||"";
+ document.getElementById("newTaskDesc").value=t.desc||"";
+ document.getElementById("newTaskShot").value=t.shot||"";
+ document.getElementById("newTaskMin").value=t.min??10;
+ document.getElementById("newTaskMax").value=t.max??500;
+ document.getElementById("newTaskExample").value="";
+ document.getElementById("saveTaskBtn").textContent="Update task";
+ document.getElementById("cancelEditBtn").classList.remove("hidden");
+ document.getElementById("taskSaveMsg").textContent="Editing: "+(t.title||"task")+". Choose a new example image only if you want to replace the old one.";
+ document.getElementById("newTaskTitle").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function addTask(){
+ let title=document.getElementById("newTaskTitle").value.trim(),link=document.getElementById("newTaskLink").value.trim();
+ let desc=document.getElementById("newTaskDesc").value.trim(),shot=document.getElementById("newTaskShot").value.trim();
+ let min=+document.getElementById("newTaskMin").value,max=+document.getElementById("newTaskMax").value;
+ if(!title){alert("Enter a task name.");return}
+ if(link&&!/^https?:\/\//i.test(link)){alert("Enter a valid http/https app link.");return}
+ if(min<10||max>500||min>max){alert("Set a valid reward range from ₹10 to ₹500.");return}
+ let f=document.getElementById("newTaskExample").files[0];
+ let save=example=>{
+  let tasks=getTasks();
+  if(editingTaskId){
+   let index=tasks.findIndex(t=>t.id===editingTaskId);
+   if(index<0){alert("Task not found. Please refresh the admin panel.");return}
+   tasks[index]={...tasks[index],title,link,desc,shot,min,max,example:example||tasks[index].example||""};
+   setTasks(tasks);
+   editingTaskId=null;
+   clearTaskForm();
+   document.getElementById("saveTaskBtn").textContent="Add task";
+   document.getElementById("cancelEditBtn").classList.add("hidden");
+   document.getElementById("taskSaveMsg").textContent="Task updated successfully. Existing task submissions were kept.";
+  }else{
+   tasks.push({id:"task_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),title,link,desc,shot,min,max,example});
+   setTasks(tasks);
+   clearTaskForm();
+   document.getElementById("taskSaveMsg").textContent="Task added successfully.";
+  }
+  renderAdmin();
+ };
+ if(f){
+  let r=new FileReader();
+  r.onload=()=>save(r.result);
+  r.onerror=()=>alert("Could not read the example image. Please try another image.");
+  r.readAsDataURL(f);
+ }else save("");
+}
+function deleteTask(id){
+ if(!confirm("Delete this task from the website? Existing submission history will remain."))return;
+ setTasks(getTasks().filter(t=>t.id!==id));renderAdmin();
+}
+function reviewSubmission(id,decision){
+ if(!["approved","rejected"].includes(decision))return;
+ let all=getSubs(),item=all.find(x=>String(x.id)===String(id));
+ if(!item||item.status!=="pending"){alert("This submission has already been reviewed.");renderAdmin();return}
+ let promptText=decision==="approved"?"Approve this task submission?":"Reject this task submission?";
+ if(!confirm(promptText))return;
+ item.status=decision;
+ item.reviewedAt=new Date().toISOString();
+ if(decision==="approved")item.approvedAt=item.reviewedAt;
+ setSubs(all);
+ renderAdmin();
+}
+function renderAdmin(){
+ let users=JSON.parse(localStorage.getItem("ar_users")||"[]");
+ document.getElementById("userList").innerHTML=users.length?users.map(u=>`<div class="item">${escapeHtml(u)}</div>`).join(""):"<small>No Gmail accounts yet.</small>";
+ let tasks=getTasks();
+ document.getElementById("adminTaskList").innerHTML=tasks.length?tasks.map(t=>`<div class="item"><b>${escapeHtml(t.title)}</b><p>₹${t.min}–₹${t.max}</p><div class="row"><button onclick="editTask('${t.id}')">Edit</button><button class="danger" onclick="deleteTask('${t.id}')">Delete task</button></div></div>`).join(""):"<small>No tasks added yet.</small>";
+ let subs=getSubs();
+ document.getElementById("pendingList").innerHTML=subs.length?subs.slice().reverse().map(x=>{
+  let taskTitle=(tasks.find(t=>t.id===x.taskId)||{}).title||"Removed task";
+  let actions=x.status==="pending"
+   ? `<div class="row"><button onclick="reviewSubmission('${x.id}','approved')">Approve</button><button class="danger" onclick="reviewSubmission('${x.id}','rejected')">Reject</button></div>`
+   : `<small>Reviewed: ${escapeHtml(x.status)}</small>`;
+  return `<div class="item"><b>${escapeHtml(x.user)}</b> • ${escapeHtml(taskTitle)}<br><small>Status: ${escapeHtml(x.status)}</small><img class="preview" src="${x.image}" alt="Uploaded proof">${actions}</div>`;
+ }).join(""):"<small>No submissions yet.</small>";
+}
+function resetWebsite(){
+ if(!confirm("Are you sure? This will permanently clear all website data saved in this browser.")) return;
+ if(!confirm("Final confirmation: reset all settings, users, submissions and local data?")) return;
+ ["ar_settings","ar_subs","ar_codes","ar_users","ar_current_user","ar_tasks"].forEach(k=>localStorage.removeItem(k));
+ currentUser="";
+ alert("This browser's website data has been reset.");
+ show("login");
+}
+function logoutAdmin(){show("home")}
+function copyCode(){navigator.clipboard?.writeText(document.getElementById("redeemCode").textContent).then(()=>alert("Copied")).catch(()=>alert("Select and copy the code."))}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+(function init(){let e=localStorage.getItem("ar_current_user");if(e){currentUser=e;document.getElementById("userEmail").textContent=e;show("home")}else show("login");let s=getSettings();document.getElementById("rewardRange").textContent="₹10 – ₹500"})();
+</script>
+</body></html>
